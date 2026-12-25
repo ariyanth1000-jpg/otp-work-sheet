@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Get Number</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --line: #334155;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #6366f1;
+      --ok: #10b981;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #1e293b, #0b1120 70%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 16px;
+      /* সেন্টার নয় — একদম উপরে বাম থেকে শুরু */
+      display: block;
+    }
+
+    .box {
+      width: 100%;
+      max-width: 360px;
+      margin: 0;               /* বাম দিকে লেগে থাকবে, নিচে ফাঁকা থাকবে */
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 50px -15px rgba(0, 0, 0, .7);
+      display: grid;
+      gap: 14px;
+      animation: pop .3s ease both;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .count-box {
+      background: rgba(59, 130, 246, .15);
+      border: 1px solid rgba(59, 130, 246, .35);
+      color: #93c5fd;
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-box span {
+      color: #fff;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reset-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .05);
+      color: var(--muted);
+      font-size: 17px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: .18s;
+    }
+    .reset-btn:hover {
+      color: #fff;
+      border-color: var(--warn);
+      background: rgba(245, 158, 11, .15);
+      transform: rotate(-45deg);
+    }
+    .reset-btn:active { transform: scale(.93) rotate(-45deg); }
+
+    /* বড় বর্গাকার Get Number বাটন */
+    .get-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 180px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font: 800 16px/1.2 inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 14px 28px -12px rgba(59, 130, 246, .95);
+      transition: .18s;
+      position: relative;
+      overflow: hidden;
+    }
+    .get-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.3) 50%, transparent 65%);
+      transform: translateX(-130%);
+      transition: transform .55s ease;
+    }
+    .get-btn:hover::after { transform: translateX(130%); }
+    .get-btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .get-btn:active { transform: scale(.96); }
+    .get-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .get-btn .icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .get-btn .label {
+      font-size: 15px;
+      letter-spacing: .4px;
+      font-weight: 800;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+      font-weight: 600;
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: #f87171; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate(-50%, 10px);
+      background: #fff;
+      color: #0f172a;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      transition: .25s;
+      pointer-events: none;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @keyframes pop {
+      from { opacity: 0; transform: scale(.95); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <div class="top-row">
+      <div class="count-box">Total <span id="totalCount">0</span></div>
+      <button class="reset-btn" id="resetBtn" title="Reset">↺</button>
+    </div>
+
+    <button class="get-btn" id="getBtn">
+      <span class="icon">⚡</span>
+      <span class="label">Get Number</span>
+    </button>
+
+    <div class="status" id="status">Loading sheet…</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SHEET_ID = "1nzbKvnXUm3tdyMEGu8xBV6YNdmfzC4a3tliZ1JJeVYs";
+    const USED_KEY = "meta_used_simple_v1";
+
+    let allNumbers = [];
+    let usedSet = new Set();
+
+    const totalCount = document.getElementById("totalCount");
+    const getBtn = document.getElementById("getBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statusEl = document.getElementById("status");
+    const toast = document.getElementById("toast");
+
+    function notify(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function loadUsed() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(USED_KEY) || "[]");
+        usedSet = new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        usedSet = new Set();
+      }
+    }
+
+    function saveUsed() {
+      localStorage.setItem(USED_KEY, JSON.stringify([...usedSet]));
+    }
+
+    function updateUI() {
+      const remaining = allNumbers.filter(n => !usedSet.has(n)).length;
+      totalCount.textContent = remaining;
+      getBtn.disabled = remaining === 0 || allNumbers.length === 0;
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+    }
+
+    async function fetchSheet() {
+      try {
+        const query = encodeURIComponent("SELECT A");
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&tq=${query}&_=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        const text = await res.text();
+        const json = JSON.parse(text.substring(47).slice(0, -2));
+
+        const rows = (json.table.rows || [])
+          .map(r => (r.c && r.c[0] ? String(r.c[0].f ?? r.c[0].v ?? "").trim() : ""))
+          .filter(Boolean);
+
+        const seen = new Set();
+        allNumbers = [];
+        rows.forEach(n => {
+          if (!seen.has(n)) {
+            seen.add(n);
+            allNumbers.push(n);
+          }
+        });
+
+        updateUI();
+        statusEl.className = "status";
+        statusEl.textContent = `Synced • ${allNumbers.length} total`;
+      } catch {
+        statusEl.className = "status err";
+        statusEl.textContent = "Sync failed. Check sheet access.";
+      }
+    }
+
+    getBtn.addEventListener("click", async () => {
+      const nextNum = allNumbers.find(n => !usedSet.has(n));
+      if (!nextNum) return;
+
+      await copyText(nextNum);
+      usedSet.add(nextNum);
+      saveUsed();
+      updateUI();
+      statusEl.className = "status ok";
+      statusEl.textContent = `Copied: ${nextNum}`;
+      notify(`Copied ${nextNum}`);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!confirm("Reset all copied numbers?")) return;
+      usedSet.clear();
+      saveUsed();
+      updateUI();
+      statusEl.className = "status";
+      statusEl.textContent = "Reset done — starting from first.";
+      notify("Reset complete");
+    });
+
+    loadUsed();
+    fetchSheet();
+    setInterval(fetchSheet, 20000);
+  </script>
+</body>
+</html>
